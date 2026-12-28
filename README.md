@@ -1,0 +1,2 @@
+# amsthmst
+amsthm in Typst
