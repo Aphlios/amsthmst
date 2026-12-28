@@ -16,7 +16,8 @@ SPEC = f'@local/{PACKAGE["name"]}:{PACKAGE["version"]}'
 
 def stage(packages):
     dest = packages / "local" / PACKAGE["name"] / PACKAGE["version"]
-    shutil.copytree(ROOT / "src", dest / "src")
+    for folder in ("src", "docs"):
+        shutil.copytree(ROOT / folder, dest / folder)
     for name in ("typst.toml", PACKAGE["entrypoint"], "LICENSE", "README.md", "README.zh-CN.md"):
         shutil.copyfile(ROOT / name, dest / name)
     return dest
