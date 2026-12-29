@@ -5,3 +5,5 @@
 )
 #import "src/styles.typ": plain-style, definition-style, remark-style
 #import "src/proof.typ": proof, qedhere, qed-square
+#import "src/restate.typ": restate
+#import "src/deferred.typ": defer-proof, print-proofs

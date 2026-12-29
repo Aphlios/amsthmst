@@ -70,3 +70,23 @@ First see @thm:a, @lem:a and @cl:a. Later see @app and @group:c.
   (<app>, "A.1"), (<sub>, "A.1.1"), (<sub:b>, "A.1.2"),
   (<ex:b>, "2"), (<custom>, "II.t1"), (<restored>, "4"), (<integer>, "3.1"),
 )
+
+// Keep a formatter's markup and avoid adding a second separator.
+#amsthmst(within: 1)[
+  #counter(heading).update(0)
+  #set heading(numbering: n => strong[#n.])
+  = Bold
+  See @bold and @nested.
+  #theorem[Already punctuated.] <bold>
+  #set heading(numbering: n => [S#text(red, emph[#n.])])
+  = Nested markup
+  #theorem[The dot is inside two wrappers.] <nested>
+  #set heading(numbering: n => strong[#n])
+  = No separator
+  #theorem[Add exactly one dot.] <bare>
+]
+#check(
+  (<bold>, strong([1] + [.]) + [1]),
+  (<nested>, [S#text(red, emph([2] + [.]))] + [1]),
+  (<bare>, strong[3] + [.] + [1]),
+)

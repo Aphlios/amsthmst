@@ -1,15 +1,27 @@
 #import "styles.typ": render, style-names
 #import "proof.typ": proof-options
+#import "restate.typ": kind, styled, original, pack, copy-content
 
 // Keep the figure itself as the return value. A context, styled wrapper or
 // sequence around it would capture the user's trailing <label>.
-#let kind = "amsthmst.statement"
 #let counted = figure.where(kind: kind)
 #let uncounted = figure.where(kind: kind + ".unnumbered")
 #let options = state("amsthmst.options", none)
 #let default-styles = (
   definition: "definition", assumption: "definition", example: "definition", remark: "remark",
 )
+
+// A set rule wraps its scope in styled content. Only reopen scopes containing
+// statements. Nested style scopes get their own turn when Typst renders them.
+#let contextual = (context none).func()
+#let has-statement(elem) = {
+  if type(elem) != content { return false }
+  if elem.func() == figure {
+    return elem.at("kind", default: auto) in (kind, kind + ".unnumbered")
+  }
+  if elem.has("children") { return elem.children.any(has-statement) }
+  elem.has("body") and has-statement(elem.body)
+}
 
 #let amsthmst(
   shared: false, within: none, numbering: "1", section-numbering: auto,
@@ -26,17 +38,24 @@
   ))
   proof-options.update(previous-proof + proof)
 
-  // A template may disable line numbers or override paragraph spacing in
-  // floats. Restore both here, without changing real figures or captions.
-  let lines = par.line.numbering
-  let spacing = par.spacing
-  show selector(counted).or(uncounted): it => {
-    set align(start)
-    set par.line(numbering: lines)
-    set par(spacing: spacing)
-    it.body
+  // Capture the surrounding paragraph before a template's figure show-set
+  // rules take effect. A context can itself generate a statement dynamically.
+  show contextual: scope => {
+    let lines = par.line.numbering
+    let spacing = par.spacing
+    show selector(counted).or(uncounted): it => {
+      set align(start)
+      set par.line(numbering: lines)
+      set par(spacing: spacing)
+      original(it)
+    }
+    scope
   }
-  body
+  show styled: it => {
+    if has-statement(it.child) { styled(context it.child, it.styles) }
+    else { it }
+  }
+  context body
   proof-options.update(previous-proof)
   options.update(previous)
 }
@@ -50,16 +69,23 @@
   counter("amsthmst.group." + id)
 }
 
-// Heading patterns like "1.1." and custom functions returning [S#n.] can
-// already contain a final dot. Keep only one separator before the local index.
+// Inspect the last text run without flattening a formatter's styled output.
+#let ends-in-dot(part) = {
+  if type(part) != content { return false }
+  if part.func() == text { return part.text.ends-with(".") }
+  if part.has("children") and part.children.len() > 0 {
+    return ends-in-dot(part.children.last())
+  }
+  if part.has("child") { return ends-in-dot(part.child) }
+  if part.has("body") { return ends-in-dot(part.body) }
+  false
+}
+
 #let section-prefix(part) = {
   if type(part) == int { part = str(part) }
   if type(part) == str { return part.trim(".", at: end) + "." }
   if type(part) != content { return [#part.] }
-  let last = part
-  if part.has("children") and part.children.len() > 0 { last = part.children.last() }
-  if last.func() == text and last.text.ends-with(".") { return part }
-  part + [.]
+  if ends-in-dot(part) { part } else { part + [.] }
 }
 
 #let display-at(loc, opts, stream, within, pattern) = {
@@ -104,25 +130,28 @@
     if opts == none { return "?" } // The statement reports the missing show rule.
     display-at(loc, opts, stream(opts, key, group), within, numbering)
   }
+  let draw(loc, repeat: false) = {
+    let opts = options.at(loc)
+    assert(opts != none, message: "add #show: amsthmst before your statements")
+    let chosen = if style == auto { opts.styles.at(key, default: "plain") } else { style }
+    if type(chosen) == str { chosen = opts.base-styles.at(chosen) }
+    let count = stream(opts, key, group)
+    let number = if numbered { display-at(loc, opts, count, within, numbering) }
+    if numbered and not repeat { count.step() }
+    render(
+      chosen, name, number,
+      if repeat { copy-content(title) } else { title },
+      if repeat { copy-content(parts.last()) } else { parts.last() },
+      if above == auto { opts.above } else { above },
+      if below == auto { opts.below } else { below },
+      breakable,
+    )
+  }
   figure(
     kind: if numbered { kind } else { kind + ".unnumbered" },
     placement: none, outlined: false, supplement: name,
     numbering: if numbered { format },
-    context {
-      let opts = options.get()
-      assert(opts != none, message: "add #show: amsthmst before your statements")
-      let chosen = if style == auto { opts.styles.at(key, default: "plain") } else { style }
-      if type(chosen) == str { chosen = opts.base-styles.at(chosen) }
-      let count = stream(opts, key, group)
-      let number = if numbered { display-at(here(), opts, count, within, numbering) }
-      if numbered { count.step() }
-      render(
-        chosen, name, number, title, parts.last(),
-        if above == auto { opts.above } else { above },
-        if below == auto { opts.below } else { below },
-        breakable,
-      )
-    },
+    pack(draw),
   )
 }
 

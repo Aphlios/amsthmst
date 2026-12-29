@@ -8,12 +8,12 @@
 
 ## 快速开始
 
-1. 将本仓库复制到论文项目的 `packages/local/amsthmst/0.1.0/` 目录。
-2. 将下例保存为 `main.typ`。若已使用论文模板，把 `#show: amsthmst.with(...)` 写在模板的 show 规则之后。
-3. 运行 `typst compile --package-path packages main.typ`。
+将下例保存为 `main.typ`。若已使用论文模板，把 `#show: amsthmst.with(...)` 写在模板的 show 规则之后。
+
+从源码测试时，将本仓库复制到论文项目的 `packages/preview/amsthmst/0.1.0/` 目录，运行 `typst compile --package-path packages main.typ`。
 
 ```typst
-#import "@local/amsthmst:0.1.0": *
+#import "@preview/amsthmst:0.1.0": *
 #show: amsthmst.with(shared: true)
 
 #definition(name: [定义])[若整数能写成 $2k$ 的形式，其中 $k$ 为整数，则称它为偶数。] <def:even>
@@ -36,6 +36,8 @@
 以引理为例，可写成 `#lemma[正文]` 或 `#lemma[标题][正文]`。在末尾加上 `<lem:sum>`，即可用 `@lem:sum` 引用。`name: [引理]` 会同时修改标题和引用中的名称。
 
 `#proof[正文]` 默认在末尾加空心方块。若证明以独立公式结束，可像上例一样在公式内写 `#qedhere`，让方块与公式同行。用 `#proof(qed: none)[正文]` 隐藏方块。
+
+用 `#restate(<lem:sum>)` 按原编号重述引理。若要[把证明放到附录](docs/api.zh-CN.md#定理重述与延迟证明)，在正文写 `#defer-proof(<lem:sum>)[证明内容]`，在附录用 `#print-proofs(restate: true)` 一并输出引理和证明。
 
 ## 编号方式
 

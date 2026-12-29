@@ -8,12 +8,12 @@ Theorems and proofs for **Typst 0.15+** in the style of LaTeX’s `amsthm`. Long
 
 ## Quick start
 
-1. Copy this repository to `packages/local/amsthmst/0.1.0/` in your project.
-2. Save the example below as `main.typ`. In an existing paper, place the show rule after your document template.
-3. Run `typst compile --package-path packages main.typ`.
+Save the example as `main.typ`. In an existing paper, place the show rule after your document template.
+
+To test from source, copy this repository to `packages/preview/amsthmst/0.1.0/` in your project and run `typst compile --package-path packages main.typ`.
 
 ```typst
-#import "@local/amsthmst:0.1.0": *
+#import "@preview/amsthmst:0.1.0": *
 #show: amsthmst.with(shared: true)
 
 #definition[An integer is _even_ if it equals $2k$ for some integer $k$.] <def:even>
@@ -36,6 +36,8 @@ In the **Typst web app**, put `lib.typ`, `src/` and `LICENSE` in an `amsthmst/` 
 Write `#lemma[body]` or `#lemma[title][body]`. Add `<lem:sum>` after the last bracket and cite it with `@lem:sum`.
 
 A `#proof[...]` ends with an open square. Place `#qedhere` inside the final display equation to move the square onto that line, or use `#proof(qed: none)[...]` to omit it.
+
+Use `#restate(<lem:sum>)` to repeat a statement with its original number. To [defer proofs to an appendix](docs/api.md#restatements-and-deferred-proofs), write `#defer-proof(<lem:sum>)[...]` and later call `#print-proofs(restate: true)`.
 
 ## Numbering
 

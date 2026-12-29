@@ -1,6 +1,7 @@
 // A proof is a normal, breakable paragraph block. Template presets can
 // override the defaults in a scope without changing call-site options.
 #let proof-options = state("amsthmst.proof-options", (:))
+#let proof-queue = state("amsthmst.deferred-proofs", (depth: 0, entries: ()))
 #let qed-square = box(width: .67em, height: .67em, stroke: .04em)
 #let qedhere = metadata("amsthmst.qedhere")
 
@@ -35,7 +36,7 @@
   })
 })
 
-#let proof(..args) = {
+#let proof-args(args) = {
   let parts = args.pos()
   assert(parts.len() in (1, 2), message: "proof expects [body] or [title][body]")
   let named = args.named()
@@ -43,10 +44,15 @@
   for key in named.keys() {
     assert(key in defaults, message: "unknown proof option: " + key)
   }
+  if parts.len() == 2 { named.insert("title", parts.first()) }
+  (named, parts.last())
+}
 
+#let proof(..args) = {
+  let (named, body) = proof-args(args)
   context {
     let opts = defaults + proof-options.get() + named
-    let title = if parts.len() == 2 { parts.first() } else { opts.title }
+    let title = opts.title
     let owner = here()
     block(width: 100%, breakable: opts.breakable, above: opts.above, below: opts.below, {
       set par(first-line-indent: (all: false,))
@@ -67,7 +73,7 @@
         (opts.format-head)([#title#opts.punctuation])
         h(opts.head-gap, weak: true)
       }
-      parts.last()
+      body
       context if opts.qed != none and pending.get().last() == owner {
         // Bind the space and mark to the last word on tight lines.
         "\u{2060}"
